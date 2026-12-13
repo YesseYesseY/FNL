@@ -5,6 +5,9 @@ project "FNL"
     kind "ConsoleApp"
     language "C++"
     cppdialect "C++23"
-    files { "main.cpp" } 
+    files {
+        "Src/**.cpp",
+        "Src/**.hpp",
+    } 
     architecture "x64"
 
