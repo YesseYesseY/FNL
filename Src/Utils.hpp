@@ -1,8 +1,10 @@
 #pragma once
+#include <filesystem>
+
+#define LAUNCH_ARGS "-AUTH_LOGIN={} -AUTH_PASSWORD=s -AUTH_TYPE=epic -nosplash -skippatchcheck -epicportal -log -epicapp=Fortnite -epicenv=Prod -epiclocale=en-us -nobe -fromfl=eac -fltoken=596573736559596573736559 -caldera=yes.eyJhY2NvdW50X2lkIjoiMTg2OGQzNzlkM2NmNDFmZDk5ZTI3YzMwODE5YmE1NjciLCJnZW5lcmF0ZWQiOjY5NDIwLCJjYWxkZXJhR3VpZCI6IjRiODY3ZWFlLTExMWUtNDNlMS1iNDVjLTczNDdmMDk0OWMwYiIsImFjUHJvdmlkZXIiOiJCYXR0bEV5ZSIsIm5vdGVzIjoiSGVsbG8hIFx1MDAzQzMiLCJmYWxsYmFjayI6ZmFsc2V9.yes"
 
 namespace Utils
 {
-
     PROCESS_INFORMATION* LaunchProcess(const std::string& Path, const std::string& Args, DWORD CreationFlags = NULL)
     {
         STARTUPINFOA si;
@@ -54,5 +56,28 @@ namespace Utils
         auto a4 = WriteProcessMemory(pi->hProcess, a3, DllPath.data(), DllPath.length() + 1, NULL);
         auto a5 = CreateRemoteThread(pi->hProcess, NULL, 0, (LPTHREAD_START_ROUTINE)a2, a3, 0, NULL);
         CloseHandle(a5);
+    }
+
+    std::vector<std::filesystem::path> ExePaths = {
+        "FortniteGame/Binaries/Win64/FortniteClient-Win64-Shipping.exe",
+        "FortniteGame/Binaries/Win64/FortniteLauncher.exe",
+        "FortniteGame/Binaries/Win64/FortniteClient-Win64-Shipping_EAC.exe",
+        "FortniteGame/Binaries/Win64/FortniteClient-Win64-Shipping_BE.exe",
+    };
+
+    std::vector<PROCESS_INFORMATION*> LaunchGame(const std::filesystem::path& Path, const std::string& Username, bool Headless)
+    {
+        std::vector<PROCESS_INFORMATION*> Ret;
+
+        std::string Args = std::format(LAUNCH_ARGS, Username);
+        if (Headless)
+            Args += " -nullrhi -nosound";
+
+        Ret.push_back(Utils::LaunchProcess((Path/ExePaths[0]).string(), Args));
+        Ret.push_back(Utils::LaunchProcess((Path/ExePaths[1]).string(), Args, CREATE_SUSPENDED));
+        Ret.push_back(Utils::LaunchProcess((Path/ExePaths[2]).string(), Args, CREATE_SUSPENDED));
+        Ret.push_back(Utils::LaunchProcess((Path/ExePaths[3]).string(), Args, CREATE_SUSPENDED));
+
+        return Ret;
     }
 }

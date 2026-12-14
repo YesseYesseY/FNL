@@ -7,8 +7,7 @@
 #include <string>
 
 #include "Utils.hpp"
-
-#define LAUNCH_ARGS "-AUTH_LOGIN={} -AUTH_PASSWORD=s -AUTH_TYPE=epic -nosplash -skippatchcheck -epicportal -log -epicapp=Fortnite -epicenv=Prod -epiclocale=en-us -nobe -fromfl=eac -fltoken=596573736559596573736559 -caldera=yes.eyJhY2NvdW50X2lkIjoiMTg2OGQzNzlkM2NmNDFmZDk5ZTI3YzMwODE5YmE1NjciLCJnZW5lcmF0ZWQiOjY5NDIwLCJjYWxkZXJhR3VpZCI6IjRiODY3ZWFlLTExMWUtNDNlMS1iNDVjLTczNDdmMDk0OWMwYiIsImFjUHJvdmlkZXIiOiJCYXR0bEV5ZSIsIm5vdGVzIjoiSGVsbG8hIFx1MDAzQzMiLCJmYWxsYmFjayI6ZmFsc2V9.yes"
+#include "Gui.hpp"
 
 std::string Username = "Yesrname";
 bool Headless = false;
@@ -17,7 +16,13 @@ int main(int argc, char** argv)
 {
     std::vector<std::string> Argv(argv, argv + argc);
 
-    if (argc <= 2 || Argv[1] == "--help" || Argv[1] == "-help")
+    if (argc <= 2)
+    {
+        Gui::Setup();
+        return 1;
+    }
+
+    if (Argv[1] == "--help" || Argv[1] == "-help")
     {
         std::println(
             "Usage: {} [Path/To/Folder/With/FortniteGame] (Actions)\n"
@@ -45,11 +50,8 @@ int main(int argc, char** argv)
 
     std::string Args = std::format(LAUNCH_ARGS, Username);
 
-    std::vector<PROCESS_INFORMATION*> ExtraProcesses;
-    ExtraProcesses.push_back(Utils::LaunchProcess(Path + "FortniteGame/Binaries/Win64/FortniteClient-Win64-Shipping_EAC.exe", Args, CREATE_SUSPENDED));
-    ExtraProcesses.push_back(Utils::LaunchProcess(Path + "FortniteGame/Binaries/Win64/FortniteClient-Win64-Shipping_BE.exe", Args, CREATE_SUSPENDED));
-    ExtraProcesses.push_back(Utils::LaunchProcess(Path + "FortniteGame/Binaries/Win64/FortniteLauncher.exe", Args, CREATE_SUSPENDED));
-    auto MainProcess = Utils::LaunchProcess(Path + "FortniteGame/Binaries/Win64/FortniteClient-Win64-Shipping.exe", Args);
+    auto Processes = Utils::LaunchGame(Path, Username, Headless);
+    auto& MainProcess = Processes[0];
 
     for (auto& Arg : Argv)
     {
@@ -69,8 +71,8 @@ int main(int argc, char** argv)
 
     Utils::WaitForProcessExit(MainProcess);
 
-    for (auto Extra : ExtraProcesses)
-        Utils::CloseProcess(Extra);
+    for (auto Process : Processes)
+        Utils::CloseProcess(Process);
 
     return 0;
 }
