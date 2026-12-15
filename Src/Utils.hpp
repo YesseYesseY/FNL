@@ -7,6 +7,9 @@ namespace Utils
 {
     PROCESS_INFORMATION* LaunchProcess(const std::string& Path, const std::string& Args, DWORD CreationFlags = NULL)
     {
+        if (!std::filesystem::exists(Path))
+            return nullptr;
+
         STARTUPINFOA si;
         auto pi = new PROCESS_INFORMATION();
 
@@ -37,19 +40,26 @@ namespace Utils
 
     void WaitForProcessExit(PROCESS_INFORMATION* pi)
     {
+        if (!pi)
+            return;
+
         WaitForSingleObject(pi->hProcess, INFINITE);
     }
 
     void CloseProcess(PROCESS_INFORMATION* pi)
     {
+        if (!pi)
+            return;
+
         std::println("Terminating process. PID: {}", pi->dwProcessId);
         TerminateProcess(pi->hProcess, 1);
     }
 
     void InjectDll(PROCESS_INFORMATION* pi, const std::string& DllPath)
     {
-        if (DllPath.empty())
+        if (!pi || DllPath.empty())
             return;
+
         auto a1 = GetModuleHandleA("kernel32.dll");
         auto a2 = GetProcAddress(a1, "LoadLibraryA");
         auto a3 = VirtualAllocEx(pi->hProcess, NULL, DllPath.length() + 1, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
@@ -62,6 +72,7 @@ namespace Utils
         "FortniteGame/Binaries/Win64/FortniteClient-Win64-Shipping.exe",
         "FortniteGame/Binaries/Win64/FortniteLauncher.exe",
         "FortniteGame/Binaries/Win64/FortniteClient-Win64-Shipping_EAC.exe",
+        "FortniteGame/Binaries/Win64/FortniteClient-Win64-Shipping_EAC_EOS.exe",
         "FortniteGame/Binaries/Win64/FortniteClient-Win64-Shipping_BE.exe",
     };
 
@@ -73,10 +84,8 @@ namespace Utils
         if (Headless)
             Args += " -nullrhi -nosound";
 
-        Ret.push_back(Utils::LaunchProcess((Path/ExePaths[0]).string(), Args));
-        Ret.push_back(Utils::LaunchProcess((Path/ExePaths[1]).string(), Args, CREATE_SUSPENDED));
-        Ret.push_back(Utils::LaunchProcess((Path/ExePaths[2]).string(), Args, CREATE_SUSPENDED));
-        Ret.push_back(Utils::LaunchProcess((Path/ExePaths[3]).string(), Args, CREATE_SUSPENDED));
+        for (int i = 0; i < ExePaths.size(); i++)
+            Ret.push_back(Utils::LaunchProcess((Path/ExePaths[i]).string(), Args, i == 0 ? NULL : CREATE_SUSPENDED));
 
         return Ret;
     }

@@ -160,7 +160,9 @@ namespace Gui
             Utils::InjectDll(MainProcess, Settings.RedirectPath);
 
         bool UsingConfig = Settings.SelectedConfigIndex != -1;
-        auto DllToInject = IsServer ? Settings.LaunchConfigs[Settings.SelectedConfigIndex].ServerDll : Settings.LaunchConfigs[Settings.SelectedConfigIndex].ClientDll;
+        std::string DllToInject = "";
+        if (UsingConfig)
+            DllToInject = IsServer ? Settings.LaunchConfigs[Settings.SelectedConfigIndex].ServerDll : Settings.LaunchConfigs[Settings.SelectedConfigIndex].ClientDll;
 
         auto Time = ImGui::GetTime();
         RunningProcesses.emplace_back(
@@ -169,6 +171,18 @@ namespace Gui
             Time, 
             Time + (UsingConfig ? Settings.LaunchConfigs[Settings.SelectedConfigIndex].WaitTime : 0.0), 
             !UsingConfig ? "" : DllToInject);
+    }
+
+    void KillAllRunningProcesses()
+    {
+        for (int i = 0; i < RunningProcesses.size(); i++)
+        {
+            auto& Process = RunningProcesses[i];
+            for (int j = 0; j < Process.Processes.size(); j++)
+                Utils::CloseProcess(Process.Processes[j]);
+        }
+
+        RunningProcesses.clear();
     }
 
     void ReloadBuildsList()
@@ -184,25 +198,26 @@ namespace Gui
     void RenderConfigSelection()
     {
         ImGui::Text("Running Instances: %d", RunningProcesses.size());
-        ImGui::Text("Time %f", ImGui::GetTime());
-        
+
+        bool NoProcesses = RunningProcesses.size() == 0;
+
+        if (NoProcesses) ImGui::BeginDisabled();
+        if (ImGui::Button("Kill All Instances")) KillAllRunningProcesses();
+        if (NoProcesses) ImGui::EndDisabled();
+
         bool UsingConfig = Settings.SelectedConfigIndex != -1;
         bool ClientEmpty = UsingConfig ? Settings.LaunchConfigs[Settings.SelectedConfigIndex].ClientDll.empty() : false;
         bool ServerEmpty = UsingConfig ? Settings.LaunchConfigs[Settings.SelectedConfigIndex].ServerDll.empty() : false;
 
-        if (ClientEmpty)
-            ImGui::BeginDisabled();
+        if (ClientEmpty) ImGui::BeginDisabled();
         if (ImGui::Button("Launch Client")) LaunchGame(false);
-        if (ClientEmpty)
-            ImGui::EndDisabled();
+        if (ClientEmpty) ImGui::EndDisabled();
 
         ImGui::SameLine();
 
-        if (ServerEmpty)
-            ImGui::BeginDisabled();
+        if (ServerEmpty) ImGui::BeginDisabled();
         if (ImGui::Button("Launch Server")) LaunchGame(true);
-        if (ServerEmpty)
-            ImGui::EndDisabled();
+        if (ServerEmpty) ImGui::EndDisabled();
 
         ImGui::SeparatorText("Launch Configs");
         for (int i = 0; i < Settings.LaunchConfigs.size(); i++)
@@ -324,7 +339,7 @@ namespace Gui
             ImGui::End();
         }
 
-        ImGui::ShowDemoWindow();
+        // ImGui::ShowDemoWindow();
     }
 
     static LPDIRECT3D9              g_pD3D = nullptr;
